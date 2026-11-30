@@ -4,7 +4,7 @@
  * See file LICENSE.txt or go to
  * https://github.com/JBenda/inkcpp for full license details.
  */
-#include "command.h"
+#include "command_strings.h"
 
 namespace ink
 {
@@ -98,12 +98,6 @@ const char* CommandStrings[]
 
        "CALL_EXTERNAL"};
 
-template<unsigned A, unsigned B>
-struct equal {
-	static_assert(A == B, "Not equal!");
-};
-
-equal<sizeof(CommandStrings) / sizeof(const char*), ( int ) (Command::NUM_COMMANDS)> dum;
 static_assert(
     sizeof(CommandStrings) / sizeof(const char*) == ( int ) Command::NUM_COMMANDS,
     "CommandStrings list muss match Command enumeration"
