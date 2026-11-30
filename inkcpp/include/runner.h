@@ -36,7 +36,7 @@ class choice;
 class runner_interface
 {
 public:
-	virtual ~runner_interface(){};
+	virtual ~runner_interface() {};
 
 /** String type to simplify interfaces working with strings */
 #ifdef INK_ENABLE_STL
@@ -47,8 +47,9 @@ public:
 
 #pragma region Interface Methods
 	/**
-	 * Sets seed for PRNG used in runner.
-	 * Else runner is started with the current time as seed.
+	 * Sets the seed for the PRNG of the globals used by this runner.
+	 * Shortcut for @ref ink::runtime::globals_interface::set_rng_seed(), so it affects all
+	 * runners sharing these globals.
 	 * @param seed seed to use for PRNG
 	 */
 	virtual void set_rng_seed(uint32_t seed) = 0;

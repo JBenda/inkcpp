@@ -24,6 +24,9 @@ globals_impl::globals_impl(const story_impl* story)
     , _globals_initialized(false)
 {
 	_visit_counts.resize(_num_containers);
+#ifdef INK_ENABLE_CSTD
+	set_rng_seed(static_cast<uint32_t>(time(NULL)));
+#endif
 	if (_lists) {
 		// initialize static lists
 		_lists.init_static_list_flags(_owner->lists(), _variables);
@@ -220,12 +223,14 @@ void globals_impl::save()
 {
 	_visit_counts.save();
 	_variables.save();
+	_rng_backup = _rng.get_state();
 }
 
 void globals_impl::restore()
 {
 	_visit_counts.restore();
 	_variables.restore();
+	_rng.srand(_rng_backup);
 }
 
 void globals_impl::forget()
@@ -251,6 +256,8 @@ size_t globals_impl::snap(unsigned char* data, const snapper& snapper) const
 	    "Only support snapshot of globals with runner! or you don't need a snapshot for this state"
 	);
 	ptr = snap_write(ptr, _turn_cnt, data != nullptr);
+	ptr = snap_write(ptr, _story_seed, data != nullptr);
+	ptr = snap_write(ptr, _rng.get_state(), data != nullptr);
 	ptr += _visit_counts.snap(data ? ptr : nullptr, snapper);
 	for (unsigned i = 0; i < _visit_counts.capacity(); ++i) {
 		ptr = snap_write(ptr, _owner->container_data(i)._hash, data != nullptr);
@@ -265,8 +272,12 @@ const unsigned char* globals_impl::snap_load(const unsigned char* ptr, const loa
 {
 	_globals_initialized = true;
 	ptr                  = snap_read(ptr, _turn_cnt);
-	ptr                  = _visit_counts.snap_load(ptr, loader);
-	size_t old_capacity  = _visit_counts.loaded_capacity();
+	ptr                  = snap_read(ptr, _story_seed);
+	uint32_t rng_state;
+	ptr = snap_read(ptr, rng_state);
+	_rng.srand(rng_state);
+	ptr                 = _visit_counts.snap_load(ptr, loader);
+	size_t old_capacity = _visit_counts.loaded_capacity();
 	// shuffle values if needed
 	if (loader.migrate) {
 		// extend array if needed

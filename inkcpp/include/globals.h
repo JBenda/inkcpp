@@ -62,9 +62,17 @@ public:
 	 */
 	template<typename F>
 	void observe(const char* name, F callback)
-	{
-		internal_observe(hash_string(name), new internal::callback(callback));
-	}
+	{ internal_observe(hash_string(name), new internal::callback(callback)); }
+
+	/**
+	 * Sets the seed for the PRNG, like `SEED_RANDOM()` does.
+	 * Else the globals are created with the current time as seed.
+	 *
+	 * The PRNG (`RANDOM()`, `LIST_RANDOM()`, shuffle sequences) is shared by all runners
+	 * using these globals.
+	 * @param seed seed to use for the PRNG
+	 */
+	virtual void set_rng_seed(uint32_t seed) = 0;
 
 	/** Get usage statistics for global. */
 	virtual config::statistics::global statistics() const = 0;

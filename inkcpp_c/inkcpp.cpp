@@ -367,6 +367,9 @@ extern "C" {
 		);
 	}
 
+	void ink_globals_set_rng_seed(HInkGlobals* self, uint32_t seed)
+	{ reinterpret_cast<globals*>(self)->get()->set_rng_seed(seed); }
+
 	constexpr InkValue ink_value_none()
 	{
 		InkValue value{};

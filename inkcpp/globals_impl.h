@@ -16,6 +16,7 @@
 #include "stack.h"
 #include "snapshot_impl.h"
 #include "functional.h"
+#include "random.h"
 
 namespace ink::runtime::internal
 {
@@ -79,6 +80,20 @@ public:
 	// signal that a turn is habbend (eg. a choice is taken)
 	void turn();
 
+	// Seed shared by all runners of these globals. Unlike rng() it is not advanced by drawing
+	// numbers, so it can be used to recreate shuffle permutations.
+	uint32_t story_seed() const { return _story_seed; }
+
+	// PRNG shared by all runners of these globals (RANDOM, LIST_RANDOM)
+	prng& rng() { return _rng; }
+
+	// sets the story seed and reseeds the PRNG (SEED_RANDOM)
+	void set_rng_seed(uint32_t seed) override
+	{
+		_story_seed = seed;
+		_rng.srand(seed);
+	}
+
 	// registers/unregisters a runner as using this globals object
 	void add_runner(const runner_impl*);
 	void remove_runner(const runner_impl*);
@@ -119,6 +134,12 @@ private:
 	const uint32_t _num_containers;
 
 	uint32_t _turn_cnt = 0;
+
+	// see story_seed() and rng()
+	uint32_t _story_seed        = 0;
+	uint32_t _story_seed_backup = 0;
+	prng     _rng;
+	uint32_t _rng_backup = 0;
 
 	// Visit count array
 	struct visit_count {

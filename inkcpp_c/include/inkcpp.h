@@ -412,6 +412,10 @@ typedef struct HInkSTory    HInkStory;
 	 */
 	HInkSnapshot* ink_globals_create_snapshot(const HInkGlobals* self);
 	/** @memberof HInkGlobals
+	 * @copydoc ink::runtime::globals_interface::set_rng_seed()
+	 */
+	void          ink_globals_set_rng_seed(HInkGlobals* self, uint32_t seed);
+	/** @memberof HInkGlobals
 	 * assignes a observer to the variable with the corresponding name.
 	 * The observer is called each time the value of the variable gets assigned.
 	 * To monitor value changes compare the old with new value (see @ref InkObserver)
