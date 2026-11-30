@@ -62,9 +62,7 @@ public:
 	 */
 	template<typename F>
 	void observe(const char* name, F callback)
-	{
-		internal_observe(hash_string(name), new internal::callback(callback));
-	}
+	{ internal_observe(hash_string(name), new internal::callback(callback)); }
 
 	/**
 	 * Sets the seed for the PRNG, like `SEED_RANDOM()` does.

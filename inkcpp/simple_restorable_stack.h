@@ -44,7 +44,6 @@ public:
 	bool iter(const T*& iterator) const;
 	bool rev_iter(const T*& iterator) const;
 
-
 	// == Save/Restore ==
 	bool is_saved() const { return _save != InvalidIndex; }
 
@@ -305,18 +304,13 @@ size_t simple_restorable_stack<T>::snap(unsigned char* data, const snapper&) con
 {
 	unsigned char* ptr          = data;
 	bool           should_write = data != nullptr;
-	ptr                         = snap_write(ptr, _null, should_write);
-	ptr                         = snap_write(ptr, _pos, should_write);
-	ptr                         = snap_write(ptr, _save, should_write);
-	ptr                         = snap_write(ptr, _jump, should_write);
-	size_t max                  = _pos;
-	if (_save != InvalidIndex && _save > max) {
-		max = _save;
-	}
-	if (_jump != InvalidIndex && _jump > max) {
-		max = _jump;
-	}
-	for (size_t i = 0; i < max; ++i) {
+	inkAssert(
+	    _save == InvalidIndex && _jump == InvalidIndex,
+	    "Can not snapshot a stack with active save point!"
+	);
+	ptr = snap_write(ptr, _null, should_write);
+	ptr = snap_write(ptr, _pos, should_write);
+	for (size_t i = 0; i < _pos; ++i) {
 		ptr = snap_write(ptr, _buffer[i], should_write);
 	}
 	return static_cast<size_t>(ptr - data);
@@ -329,15 +323,9 @@ const unsigned char* simple_restorable_stack<T>::snap_load(const unsigned char* 
 	ptr = snap_read(ptr, null);
 	inkAssert(null == _null, "different null value compared to snapshot!");
 	ptr        = snap_read(ptr, _pos);
-	ptr        = snap_read(ptr, _save);
-	ptr        = snap_read(ptr, _jump);
+	_save      = InvalidIndex;
+	_jump      = InvalidIndex;
 	size_t max = _pos;
-	if (_save != InvalidIndex && _save > max) {
-		max = _save;
-	}
-	if (_jump != InvalidIndex && _jump > max) {
-		max = _jump;
-	}
 	while (_size < max) {
 		overflow(_buffer, _size);
 	}

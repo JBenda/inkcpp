@@ -272,17 +272,14 @@ public:
 
 	size_t snap(unsigned char* data, const snapshot_interface::snapper& snapper) const
 	{
-		unsigned char* ptr          = data;
-		bool           should_write = data != nullptr;
-		ptr += base::snap(ptr, snapper);
-		ptr = base::snap_write(ptr, _last_size, should_write);
-		return static_cast<size_t>(ptr - data);
+		inkAssert(! is_saved(), "Can not snapshot an array with active save point!");
+		return base::snap(data, snapper);
 	}
 
 	const unsigned char* snap_load(const unsigned char* ptr, const snapshot_interface::loader& loader)
 	{
-		ptr = base::snap_load(ptr, loader);
-		ptr = base::snap_read(ptr, _last_size);
+		ptr        = base::snap_load(ptr, loader);
+		_last_size = 0;
 		return ptr;
 	}
 
@@ -625,12 +622,11 @@ inline size_t basic_restorable_array<T>::snap(unsigned char* data, const snapper
 {
 	unsigned char* ptr          = data;
 	bool           should_write = data != nullptr;
-	ptr                         = snap_write(ptr, _saved, should_write);
-	ptr                         = snap_write(ptr, _capacity, should_write);
-	ptr                         = snap_write(ptr, _null, should_write);
+	inkAssert(! _saved, "Can not snapshot an array with active save point!");
+	ptr = snap_write(ptr, _capacity, should_write);
+	ptr = snap_write(ptr, _null, should_write);
 	for (size_t i = 0; i < _capacity; ++i) {
 		ptr = snap_write(ptr, _array[i], should_write);
-		ptr = snap_write(ptr, _temp[i], should_write);
 	}
 	return static_cast<size_t>(ptr - data);
 }
@@ -640,7 +636,7 @@ inline const unsigned char* basic_restorable_array<T>::impl_snap_load_meta(const
 )
 {
 	auto ptr = data;
-	ptr      = snap_read(ptr, _saved);
+	_saved   = false;
 	ptr      = snap_read(ptr, _loaded_capacity);
 	T null;
 	ptr = snap_read(ptr, null);
@@ -659,8 +655,8 @@ inline const unsigned char*
 	auto ptr = data;
 	for (size_t i = 0; i < loaded_capacity(); ++i) {
 		ptr = snap_read(ptr, _array[i]);
-		ptr = snap_read(ptr, _temp[i]);
 	}
+	clear_temp();
 	return ptr;
 }
 

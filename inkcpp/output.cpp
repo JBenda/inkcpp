@@ -571,9 +571,9 @@ bool basic_stream::can_be_migrated() const
 size_t basic_stream::snap(unsigned char* data, const snapper& snapper) const
 {
 	unsigned char* ptr = data;
-	ptr                = snap_write(ptr, _last_char, data != nullptr);
-	ptr                = snap_write(ptr, _size, data != nullptr);
-	ptr                = snap_write(ptr, _save, data != nullptr);
+	inkAssert(! saved(), "Can not snapshot an output stream with an active save point!");
+	ptr = snap_write(ptr, _last_char, data != nullptr);
+	ptr = snap_write(ptr, _size, data != nullptr);
 	for (auto itr = _data; itr != _data + _size; ++itr) {
 		ptr += itr->snap(data ? ptr : nullptr, snapper);
 	}
@@ -582,9 +582,9 @@ size_t basic_stream::snap(unsigned char* data, const snapper& snapper) const
 
 const unsigned char* basic_stream::snap_load(const unsigned char* ptr, const loader& loader)
 {
-	ptr = snap_read(ptr, _last_char);
-	ptr = snap_read(ptr, _size);
-	ptr = snap_read(ptr, _save);
+	ptr   = snap_read(ptr, _last_char);
+	ptr   = snap_read(ptr, _size);
+	_save = npos;
 	if (_size >= _max) {
 		overflow(_data, _max, _size);
 	}

@@ -717,6 +717,7 @@ bool runner_impl::can_be_migrated() const
 
 size_t runner_impl::snap(unsigned char* data, snapper& snapper) const
 {
+	inkAssert(! _saved, "Can not snapshot a runner while it is evaluating a line!");
 	unsigned char* ptr          = data;
 	bool           should_write = data != nullptr;
 	std::uintptr_t offset       = _ptr != nullptr ? _ptr - _story->instructions() : 0;
@@ -734,14 +735,10 @@ size_t runner_impl::snap(unsigned char* data, snapper& snapper) const
 		ptr = snap_write(ptr, container_hash, should_write);
 	}
 	ptr    = snap_write(ptr, offset, should_write);
-	offset = _backup != nullptr ? _backup - _story->instructions() : 0;
-	ptr    = snap_write(ptr, offset, should_write);
 	offset = _done != nullptr ? _done - _story->instructions() : 0;
 	ptr    = snap_write(ptr, offset, should_write);
 	ptr    = snap_write(ptr, _evaluation_mode, should_write);
 	ptr    = snap_write(ptr, _string_mode, should_write);
-	ptr    = snap_write(ptr, _saved_evaluation_mode, should_write);
-	ptr    = snap_write(ptr, _saved, should_write);
 	ptr    = snap_write(ptr, _is_falling, should_write);
 	ptr += _output.snap(data ? ptr : nullptr, snapper);
 	ptr += _stack.snap(data ? ptr : nullptr, snapper);
@@ -752,12 +749,6 @@ size_t runner_impl::snap(unsigned char* data, snapper& snapper) const
 	ptr = snap_write(ptr, _entered_global, should_write);
 	ptr = snap_write(ptr, _entered_knot, should_write);
 	ptr = snap_write(ptr, get_current_knot(), should_write);
-	if (_current_knot_id_backup != ~0U) {
-		ptr = snap_write(ptr, _story->container_data(_current_knot_id_backup)._hash, should_write);
-	} else {
-		hash_t none = 0;
-		ptr         = snap_write(ptr, none, should_write);
-	}
 	ptr += _container.snap(data ? ptr : nullptr, snapper);
 	ptr += _threads.snap(data ? ptr : nullptr, snapper);
 	ptr = snap_write(ptr, _fallback_choice.has_value(), should_write);
@@ -778,13 +769,9 @@ const unsigned char* runner_impl::snap_load(const unsigned char* data, loader& l
 	ptr              = snap_read(ptr, offset);
 	_ptr             = offset == 0 ? nullptr : _story->instructions() + offset;
 	ptr              = snap_read(ptr, offset);
-	_backup          = offset == 0 ? nullptr : _story->instructions() + offset;
-	ptr              = snap_read(ptr, offset);
 	_done            = offset == 0 ? nullptr : _story->instructions() + offset;
 	ptr              = snap_read(ptr, _evaluation_mode);
 	ptr              = snap_read(ptr, _string_mode);
-	ptr              = snap_read(ptr, _saved_evaluation_mode);
-	ptr              = snap_read(ptr, _saved);
 	ptr              = snap_read(ptr, _is_falling);
 	ptr              = _output.snap_load(ptr, loader);
 	ptr              = _stack.snap_load(ptr, loader);
@@ -804,19 +791,12 @@ const unsigned char* runner_impl::snap_load(const unsigned char* data, loader& l
 		          );
 		inkAssert(found, "Unable to find current knot in migrated story.");
 	}
+	// snapshots never contain an active save point (see snap())
+	_saved                  = false;
+	_backup                 = nullptr;
 	_current_knot_id_backup = ~0U;
-	ptr                     = snap_read(ptr, current_knot_name);
-	if (current_knot_name) {
-		ip_t knot_ip_backup = _story->find_offset_for(current_knot_name);
-		bool found
-		    = knot_ip_backup != nullptr
-		   && _story->find_container_id(
-		       static_cast<uint32_t>(knot_ip_backup - _story->instructions()), _current_knot_id_backup
-		   );
-		inkAssert(found, "Unable to find current knot backup in migration %u", current_knot_name);
-	}
-	ptr = _container.snap_load(ptr, loader);
-	ptr = _threads.snap_load(ptr, loader);
+	ptr                     = _container.snap_load(ptr, loader);
+	ptr                     = _threads.snap_load(ptr, loader);
 	bool has_fallback_choice;
 	ptr              = snap_read(ptr, has_fallback_choice);
 	_fallback_choice = nullopt;

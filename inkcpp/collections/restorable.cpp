@@ -12,32 +12,19 @@ namespace ink::runtime::internal
 unsigned char*
     snap_base(unsigned char* ptr, bool write, size_t pos, size_t jump, size_t save, size_t& max)
 {
+	inkAssert(jump == ~0U && save == ~0U, "Can not snapshot a collection with active save point!");
 	ptr = snapshot_interface::snap_write(ptr, pos, write);
-	ptr = snapshot_interface::snap_write(ptr, jump, write);
-	ptr = snapshot_interface::snap_write(ptr, save, write);
 	max = pos;
-	if (jump != ~0U && jump > max) {
-		max = jump;
-	}
-	if (save != ~0U && save > max) {
-		max = save;
-	}
 	return ptr;
 }
 
 const unsigned char*
     snap_load_base(const unsigned char* ptr, size_t& pos, size_t& jump, size_t& save, size_t& max)
 {
-	ptr = snapshot_interface::snap_read(ptr, pos);
-	ptr = snapshot_interface::snap_read(ptr, jump);
-	ptr = snapshot_interface::snap_read(ptr, save);
-	max = pos;
-	if (jump != ~0U && jump > max) {
-		max = jump;
-	}
-	if (save != ~0U && save > max) {
-		max = save;
-	}
+	ptr  = snapshot_interface::snap_read(ptr, pos);
+	jump = ~0U;
+	save = ~0U;
+	max  = pos;
 	return ptr;
 }
 

@@ -223,15 +223,13 @@ void globals_impl::save()
 {
 	_visit_counts.save();
 	_variables.save();
-	_story_seed_backup = _story_seed;
-	_rng_backup        = _rng.get_state();
+	_rng_backup = _rng.get_state();
 }
 
 void globals_impl::restore()
 {
 	_visit_counts.restore();
 	_variables.restore();
-	_story_seed = _story_seed_backup;
 	_rng.srand(_rng_backup);
 }
 
