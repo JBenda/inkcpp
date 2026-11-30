@@ -154,7 +154,9 @@ Static Public Member Functions</h2></td></tr>
 <p>Each snapshot contains a <a class="el" href="classink_1_1runtime_1_1globals__interface.html" title="ink::runtime::globals_interface">globals store</a> and all associated <a class="el" href="classink_1_1runtime_1_1runner__interface.html" title="ink::runtime::runner_interface">runners/threads</a> For convinience there exist <a class="el" href="classink_1_1runtime_1_1globals__interface.html#ae9a415c16e7ed6e0a39422899823654d" title="ink::runtime::globals_interface::create_snapshot()">ink::runtime::globals_interface::create_snapshot()</a> and <a class="el" href="classink_1_1runtime_1_1runner__interface.html#a38aa102610dbd4764133b50d2474db6c" title="creates a snapshot containing the runner, globals and all other runners connected to the globals.">runner_interface::create_snapshot()</a> . If the runner is associated to the globals the snapshot will be identical. If multiple runners are associated to the same globals all will be contained, and cann be reconsrtucted with the id parameter of <a class="el" href="classink_1_1runtime_1_1story.html#a3f95b261be2b654817affb1742d230d3" title="ink::runtime::story::new_runner_from_snapshot()">ink::runtime::story::new_runner_from_snapshot()</a> A snapshot can be applied to an identical story file or an simulare if the snapshot is <a class="el" href="#acc18d60002a0da95d16688ed1cfdf608" title="ink::runtime::snapshot::can_be_migrated()"><code>can_be_migrated</code>()</a>. A not migrated snapshot contiouse at exactly the place you are currently at.</p>
 <h1 class="doxsection"><a class="anchor" id="snapshot_migration"></a>
 Migration</h1>
-<p>Migrating a snapshot will "snap bag" to the last Knot, there for it is best practive to do this only directly after choosing a choice.</p>
+<p>Migrating a snapshot will "snap back" to the start of the innermost container it can name (e.g. the body of the last chosen choice), so output since then is repeated. Therefore it is best practice to do this only directly after choosing a choice.</p>
+<dl class="section attention"><dt>Attention</dt><dd>Migration assumes that the story only <b>grows</b> <b>at</b> <b>the</b> <b>bottom:</b> new choices are added after the existing choices of a choice list (and new gathers, conditionals, sequences and other content after the existing ones of their section). Changing the text of existing content and adding new knots and stitches is fine. Choices (also labelled ones, they are numbered <code>c-0</code>, <code>c-1</code>, ...) and containers without a name (sequences, conditionals, ...) are identified by their position, like in ink paths (e.g. <code>knot.0.c-1</code> for the second choice in a knot). If content is inserted before or between existing ones, or existing ones are removed or reordered, their positions shift: visit counts (e.g. of once-only choices or sequences) and the position of the runner are then restored to whatever is now at that position, or dropped. Knots, stitches and labelled gathers are identified by their name.</dd></dl>
+<dl class="section note"><dt>Note</dt><dd>Labelled choices (<span class="tt">* (label) [Text]</span>) can not be migrated by their label: inklecate's <span class="tt">.ink.json</span> format does not contain choice labels</dd></dl>
 <ul>
 <li>Global variables which (name) still exist will be transfared.<ul>
 <li>New ones will be initelized with its default value</li>
@@ -182,9 +184,9 @@ Migration</h1>
 </li>
 </ul>
 </li>
-<li>visit counts (e.g. used for once only choices)<ul>
-<li>existing ones (exact name match) are kept<ul>
-<li>!! a choice with no explicit label is tracked via its position in the list, reordering choices can therfore break your visit counts</li>
+<li>visit counts (e.g. used for once only choices and sequences)<ul>
+<li>existing ones (exact path match) are kept<ul>
+<li>!! choices and containers without a name are tracked via their position (see above), inserting before, removing or reordering them can therfore break your visit counts</li>
 </ul>
 </li>
 <li>new ones are zero</li>
