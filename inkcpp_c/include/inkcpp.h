@@ -187,8 +187,8 @@ typedef struct HInkSTory    HInkStory;
 #ifdef __GNUC__
 #else
 #	pragma warning(push)
-  // we use a anonymus union for convinence, feel free to change this in the future if problems
-  // should occure.
+// we use a anonymus union for convinence, feel free to change this in the future if problems
+// should occure.
 #	pragma warning(disable : 4201)
 #endif
 	/** Repserentation of a ink variable.
@@ -411,6 +411,10 @@ typedef struct HInkSTory    HInkStory;
 	 * @ref ::HInkSnapshot
 	 */
 	HInkSnapshot* ink_globals_create_snapshot(const HInkGlobals* self);
+	/** @memberof HInkGlobals
+	 * @copydoc ink::runtime::globals_interface::set_rng_seed()
+	 */
+	void          ink_globals_set_rng_seed(HInkGlobals* self, uint32_t seed);
 	/** @memberof HInkGlobals
 	 * assignes a observer to the variable with the corresponding name.
 	 * The observer is called each time the value of the variable gets assigned.

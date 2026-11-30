@@ -62,8 +62,8 @@ public:
 
 #pragma region runner Implementation
 
-	// sets seed for prng in runner
-	virtual void set_rng_seed(uint32_t seed) override { _rng.srand(seed); }
+	// sets seed for the prng of the globals
+	virtual void set_rng_seed(uint32_t seed) override;
 
 	// sets how runs of whitespace inside a line are treated
 	virtual void set_whitespace_mode(whitespace_mode mode) override
@@ -373,8 +373,6 @@ private:
 	bool _is_falling = false;
 
 	bool _saved = false;
-
-	prng _rng;
 
 #ifdef INK_ENABLE_STL
 	std::ostream* _debug_stream = nullptr;

@@ -128,7 +128,7 @@ private:
 		size_t length;
 		hash_t hash;
 		bool   migratable;
-		size_t version = 1;
+		size_t version = 2; ///< 2: story seed and PRNG state moved into globals
 	} _header;
 
 	size_t get_offset(size_t idx) const

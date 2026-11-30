@@ -46,6 +46,8 @@ size_t runner_interface::num_choices() const { return static_cast<size_t>(end() 
 namespace ink::runtime::internal
 {
 
+void runner_impl::set_rng_seed(uint32_t seed) { _globals->set_rng_seed(seed); }
+
 hash_t runner_impl::get_current_knot() const
 {
 	return _current_knot_id == ~0U ? 0 : _story->container_data(_current_knot_id)._hash;
@@ -514,8 +516,9 @@ runner_impl::runner_impl(const story_impl* data, globals global)
     : _story(data)
     , _globals(global.cast<globals_impl>())
     , _operations(
-          global.cast<globals_impl>()->strings(), global.cast<globals_impl>()->lists(), _rng,
-          *global.cast<globals_impl>(), *data, static_cast<const runner_interface&>(*this)
+          global.cast<globals_impl>()->strings(), global.cast<globals_impl>()->lists(),
+          global.cast<globals_impl>()->rng(), *global.cast<globals_impl>(), *data,
+          static_cast<const runner_interface&>(*this)
       )
     , _ptr(_story->instructions())
     , _backup(nullptr)
@@ -525,10 +528,6 @@ runner_impl::runner_impl(const story_impl* data, globals global)
     , _tags_begin(0, ~0)
     , _container(~0U)
 {
-
-#ifdef INK_ENABLE_CSTD
-	_rng.srand(static_cast<uint32_t>(time(NULL)));
-#endif
 
 	// register with globals
 	_globals->add_runner(this);
@@ -739,7 +738,6 @@ size_t runner_impl::snap(unsigned char* data, snapper& snapper) const
 	ptr    = snap_write(ptr, offset, should_write);
 	offset = _done != nullptr ? _done - _story->instructions() : 0;
 	ptr    = snap_write(ptr, offset, should_write);
-	ptr    = snap_write(ptr, _rng.get_state(), should_write);
 	ptr    = snap_write(ptr, _evaluation_mode, should_write);
 	ptr    = snap_write(ptr, _string_mode, should_write);
 	ptr    = snap_write(ptr, _saved_evaluation_mode, should_write);
@@ -776,16 +774,13 @@ const unsigned char* runner_impl::snap_load(const unsigned char* data, loader& l
 	std::uintptr_t offset;
 	hash_t         current_knot_name;
 	// TODO: remove
-	ptr     = snap_read(ptr, current_knot_name);
-	ptr     = snap_read(ptr, offset);
-	_ptr    = offset == 0 ? nullptr : _story->instructions() + offset;
-	ptr     = snap_read(ptr, offset);
-	_backup = offset == 0 ? nullptr : _story->instructions() + offset;
-	ptr     = snap_read(ptr, offset);
-	_done   = offset == 0 ? nullptr : _story->instructions() + offset;
-	int32_t seed;
-	ptr = snap_read(ptr, seed);
-	_rng.srand(seed);
+	ptr              = snap_read(ptr, current_knot_name);
+	ptr              = snap_read(ptr, offset);
+	_ptr             = offset == 0 ? nullptr : _story->instructions() + offset;
+	ptr              = snap_read(ptr, offset);
+	_backup          = offset == 0 ? nullptr : _story->instructions() + offset;
+	ptr              = snap_read(ptr, offset);
+	_done            = offset == 0 ? nullptr : _story->instructions() + offset;
 	ptr              = snap_read(ptr, _evaluation_mode);
 	ptr              = snap_read(ptr, _string_mode);
 	ptr              = snap_read(ptr, _saved_evaluation_mode);
@@ -1685,22 +1680,26 @@ void runner_impl::step()
 				} break;
 				case Command::SEQUENCE: {
 					read<uint32_t>();
-					// TODO: The C# ink runtime does a bunch of fancy logic
-					//  to make sure each element is picked at least once in every
-					//  iteration loop. I don't feel like replicating that right now.
-					// So, let's just return a random number and *shrug*
-					int sequenceLength = _eval.pop().get<value_type::int32>();
-					/* shuffel index */
-					_eval.pop();
-
-
-					_eval.push(value{}.set<value_type::int32>(static_cast<int32_t>(_rng.rand(sequenceLength)))
+					const int32_t length = _eval.pop().get<value_type::int32>();
+					// how often this sequence was visited before (0 on the first visit)
+					const int32_t count  = _eval.pop().get<value_type::int32>();
+					inkAssert(length > 0 && count >= 0, "Invalid shuffle sequence arguments!");
+					// Every pass through the sequence shows each element once, in a random order.
+					// The permutation of a pass is recreated on each visit from a seed that only depends on
+					// the story seed, the sequence and the pass, so it does not need to be stored.
+					const uint32_t n             = static_cast<uint32_t>(length);
+					const uint32_t pass          = static_cast<uint32_t>(count) / n;
+					const uint32_t pos           = static_cast<uint32_t>(count) % n;
+					const hash_t   sequence_hash = _story->container_data(_container.top())._hash;
+					const uint32_t seed = mix_bits(mix_bits(_globals->story_seed() ^ sequence_hash) + pass);
+					_eval.push(
+					    value{}.set<value_type::int32>(static_cast<int32_t>(shuffled_index(seed, n, pos)))
 					);
 				} break;
 				case Command::SEED: {
 					read<uint32_t>();
 					int32_t seed = _eval.pop().get<value_type::int32>();
-					_rng.srand(seed);
+					set_rng_seed(static_cast<uint32_t>(seed));
 
 #ifdef INK_ENABLE_STL
 					if (_debug_stream != nullptr) {

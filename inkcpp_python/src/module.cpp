@@ -284,6 +284,13 @@ If you want convert it to a string use: `str(value)`.)"
 	        "Creates a snapshot from the current state for later usage"
 	    )
 	    .def(
+	        "set_rng_seed", &globals::set_rng_seed,
+	        "Set the seed for the PRNG (RANDOM, LIST_RANDOM, shuffle sequences), like SEED_RANDOM. "
+	        "It is shared by all runners using these globals. At creation the globals are seeded "
+	        "with the current time.",
+	        py::arg("seed").none(false)
+	    )
+	    .def(
 	        "observe",
 	        [](globals& self, const char* name,
 	           std::function<void(const value&, ink::optional<const value>)> f) {
@@ -438,8 +445,8 @@ iter(inkcpp_py.Runner) returns a iterator over all current choices.)",
 	    .def("num_choices", &runner::num_choices, "Number of current open choices")
 	    .def(
 	        "set_rng_seed", &runner::set_rng_seed,
-	        "Set the seed for the PRNG used by this runner. At creation the runner is seeded with "
-	        "the current time.",
+	        "Set the seed for the PRNG of the globals used by this runner. Shortcut for "
+	        "Globals.set_rng_seed, so it affects all runners sharing these globals.",
 	        py::arg("seed").none(false)
 	    )
 	    .def(

@@ -29,5 +29,6 @@ int main(void)
 	ink_runner_set_whitespace_mode(back, INK_WHITESPACE_KEEP_RUNS);
 	ink_runner_set_whitespace_mode(back, INK_WHITESPACE_COLLAPSE);
 	ink_runner_set_rng_seed(back, 1337);
+	ink_globals_set_rng_seed(store, 1337);
 	assert(strcmp(ink_runner_get_line(back), "A B\n") == 0);
 }

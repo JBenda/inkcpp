@@ -25,3 +25,8 @@ class TestWhitespaceMode:
         story, store, runner = generate(assets["WhitespaceMode"])
         runner.set_rng_seed(1337)
         assert runner.getline() == "A B\n"
+
+    def test_globals_rng_seed_is_settable(self, assets, generate):
+        story, store, runner = generate(assets["WhitespaceMode"])
+        store.set_rng_seed(1337)
+        assert runner.getline() == "A B\n"
